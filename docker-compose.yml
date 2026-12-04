@@ -47,6 +47,7 @@ services:
       - "8090:8080"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
     depends_on:
       - api1
       - api2
