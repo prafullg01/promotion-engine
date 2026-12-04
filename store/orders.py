@@ -1,5 +1,5 @@
 """Order and claim management"""
-from typing import Optional, list as List
+from typing import Optional
 from datetime import datetime, timedelta
 from .database import get_connection
 import logging

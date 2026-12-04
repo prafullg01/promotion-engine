@@ -3,6 +3,7 @@ import json
 import hashlib
 from typing import Optional
 from datetime import datetime
+from psycopg.types.json import Jsonb
 from .database import get_connection
 import logging
 
@@ -17,15 +18,15 @@ def create_ruleset(rules: list[dict]) -> int:
     with get_connection() as conn:
         with conn.cursor() as cur:
             # Get next version number
-            cur.execute("SELECT COALESCE(MAX(version), 0) + 1 FROM rule_sets")
-            version = cur.fetchone()['coalesce']
+            cur.execute("SELECT COALESCE(MAX(version), 0) + 1 AS next_version FROM rule_sets")
+            version = cur.fetchone()['next_version']
             
             cur.execute(
                 """
                 INSERT INTO rule_sets (version, status, rules, content_hash)
                 VALUES (%s, %s, %s, %s)
                 """,
-                (version, 'draft', rules, content_hash)
+                (version, 'draft', Jsonb(rules), content_hash)
             )
             conn.commit()
             

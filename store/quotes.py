@@ -1,6 +1,7 @@
 """Quote storage operations"""
 import json
 from typing import Optional
+from psycopg.types.json import Jsonb
 from .database import get_connection
 import logging
 
@@ -28,8 +29,8 @@ def create_quote(
                 (
                     ruleset_version,
                     engine_version,
-                    json.dumps(input_data),
-                    json.dumps(result_data),
+                    Jsonb(input_data),
+                    Jsonb(result_data),
                     result_hash,
                     total_minor
                 )

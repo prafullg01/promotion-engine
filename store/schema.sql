@@ -22,6 +22,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_prevent_published_mod ON rule_sets;
 CREATE TRIGGER trg_prevent_published_mod
 BEFORE UPDATE ON rule_sets
 FOR EACH ROW EXECUTE FUNCTION prevent_published_modification();

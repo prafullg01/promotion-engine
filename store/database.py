@@ -56,13 +56,21 @@ def run_migrations():
                 with open(schema_path, 'r') as f:
                     schema_sql = f.read()
                 
-                cur.execute(schema_sql)
-                conn.commit()
-                logger.info("Migrations completed successfully")
+                try:
+                    cur.execute(schema_sql)
+                    conn.commit()
+                    logger.info("Migrations completed successfully")
+                except Exception as e:
+                    logger.error(f"Migration failed: {e}")
+                    conn.rollback()
+                    raise
             
             finally:
                 # Release advisory lock
-                cur.execute("SELECT pg_advisory_unlock(123456789)")
+                try:
+                    cur.execute("SELECT pg_advisory_unlock(123456789)")
+                except Exception:
+                    pass  # Connection might be in bad state
 
 
 def close_pool():

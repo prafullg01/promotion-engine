@@ -8,7 +8,7 @@ import requests
 import json
 import time
 
-API_URL = "http://localhost:8080"
+API_URL = "http://localhost:8090"
 
 def test_api():
     print("=" * 70)
