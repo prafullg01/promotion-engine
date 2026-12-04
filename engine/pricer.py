@@ -1,6 +1,6 @@
 """Main pricing engine - pure function with no I/O"""
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 import json
 
@@ -31,7 +31,7 @@ def price_cart(
     Returns deterministic result with trace and hash.
     """
     if as_of is None:
-        as_of = datetime.utcnow()
+        as_of = datetime.now(timezone.utc)
     
     if excluded_rules is None:
         excluded_rules = set()
