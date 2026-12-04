@@ -30,6 +30,10 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Promotion Engine", version="1.0.0", lifespan=lifespan)
 
+# Include routes
+from api.routes import router
+app.include_router(router)
+
 
 @app.get("/health")
 async def health():
