@@ -246,6 +246,78 @@ class PricingSearch:
                     units_used.append((unit[0], unit[1]))
                     saving += unit_saving
         
+        elif rule.type == "buy_x_get_y":
+            if not rule.buy_x_get_y:
+                return units_used, saving
+            
+            # Find units matching buy target
+            buy_units = [
+                u for u in self.units
+                if (u[0], u[1]) not in consumed and self._matches_target(u, rule.buy_x_get_y.buy_target)
+            ]
+            
+            # Find units matching get target
+            get_units = [
+                u for u in self.units
+                if (u[0], u[1]) not in consumed and self._matches_target(u, rule.buy_x_get_y.get_target)
+            ]
+            
+            buy_qty = rule.buy_x_get_y.buy_quantity
+            get_qty = rule.buy_x_get_y.get_quantity
+            
+            # How many times can we apply this?
+            times = min(len(buy_units) // buy_qty, len(get_units) // get_qty) if get_qty > 0 else 0
+            
+            if times > 0:
+                # Use buy units
+                for i in range(buy_qty * times):
+                    units_used.append((buy_units[i][0], buy_units[i][1]))
+                
+                # Get cheapest get units free
+                get_units_sorted = sorted(get_units[:get_qty * times], key=lambda u: u[4])
+                for unit in get_units_sorted[:get_qty * times]:
+                    units_used.append((unit[0], unit[1]))
+                    saving += unit[4]  # Full price saving
+        
+        elif rule.type == "bundle_price":
+            if not rule.bundle or not rule.bundle.items:
+                return units_used, saving
+            
+            # Check if we have all required items
+            bundle_items = dict(rule.bundle.items)
+            available_by_sku = {}
+            
+            for unit in self.units:
+                if (unit[0], unit[1]) not in consumed:
+                    sku = unit[2]
+                    if sku not in available_by_sku:
+                        available_by_sku[sku] = []
+                    available_by_sku[sku].append(unit)
+            
+            # Can we form the bundle?
+            can_apply = all(
+                sku in available_by_sku and len(available_by_sku[sku]) >= qty
+                for sku, qty in bundle_items.items()
+            )
+            
+            if can_apply and rule.fixed_minor:
+                # Calculate normal price
+                normal_price = 0
+                for sku, qty in bundle_items.items():
+                    for i in range(qty):
+                        unit = available_by_sku[sku][i]
+                        units_used.append((unit[0], unit[1]))
+                        normal_price += unit[4]
+                
+                # Saving is difference
+                bundle_price = rule.fixed_minor
+                if normal_price > bundle_price:
+                    saving = normal_price - bundle_price
+        
+        elif rule.type == "order_threshold":
+            # Order-level rules handled separately in evaluate_leaf
+            pass
+        
         return units_used, saving
     
     def _matches_target(self, unit: tuple, target) -> bool:
