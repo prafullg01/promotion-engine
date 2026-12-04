@@ -7,6 +7,7 @@ from .models import *
 from engine.models import CartLine, CustomerContext, Rule
 from engine.compiler import compile_ruleset
 from engine.pricer import price_cart, ENGINE_VERSION
+from engine.parser import parse_rules, validate_ruleset
 from store import rulesets, quotes, orders
 
 logger = logging.getLogger(__name__)
@@ -24,10 +25,9 @@ def get_compiled_ruleset(version: int):
         if not ruleset_data:
             raise HTTPException(status_code=404, detail=f"Ruleset v{version} not found")
         
-        # Parse rules
-        rules_data = ruleset_data['rules']
-        # TODO: Full rule parsing - for now use minimal structure
-        rules = []
+        # Parse rules from JSON
+        rules_json = ruleset_data['rules']
+        rules = parse_rules(rules_json)
         
         compiled = compile_ruleset(version, rules)
         _compiled_cache[version] = compiled
@@ -170,12 +170,21 @@ async def cancel_order(order_id: int):
 @router.post("/rule-sets", response_model=RuleSetResponse)
 async def create_ruleset(request: RuleSetRequest):
     """Create a new draft ruleset"""
-    version = rulesets.create_ruleset(request.rules)
-    return RuleSetResponse(
-        version=version,
-        status="draft",
-        rule_count=len(request.rules)
-    )
+    # Validate rules before creating
+    try:
+        rules = parse_rules(request.rules)
+        errors = validate_ruleset(rules)
+        if errors:
+            raise HTTPException(status_code=400, detail={"errors": errors})
+        
+        version = rulesets.create_ruleset(request.rules)
+        return RuleSetResponse(
+            version=version,
+            status="draft",
+            rule_count=len(request.rules)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/rule-sets/{version}/publish")

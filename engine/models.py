@@ -23,62 +23,62 @@ class CustomerContext:
     visit_count_this_month: int = 0
 
 
-@dataclass
+@dataclass(frozen=True)
 class RuleConditions:
     """Conditions for rule applicability"""
-    channels: Optional[list[str]] = None
-    branches: Optional[list[str]] = None
+    channels: Optional[tuple[str, ...]] = None
+    branches: Optional[tuple[str, ...]] = None
     nth_visit_in_month: Optional[int] = None
     valid_from: Optional[datetime] = None
     valid_to: Optional[datetime] = None
 
 
-@dataclass
+@dataclass(frozen=True)
 class RuleLimits:
     """Usage limits for a rule"""
     once_per_customer_days: Optional[int] = None
 
 
-@dataclass
+@dataclass(frozen=True)
 class RuleTarget:
     """What items the rule applies to"""
     sku: Optional[str] = None
     category: Optional[str] = None
-    skus: Optional[list[str]] = None
-    categories: Optional[list[str]] = None
+    skus: Optional[tuple[str, ...]] = None
+    categories: Optional[tuple[str, ...]] = None
 
 
-@dataclass
+@dataclass(frozen=True)
 class BuyXGetYSpec:
     """Buy X get Y specification"""
-    buy_target: RuleTarget
-    buy_quantity: int
-    get_target: RuleTarget
-    get_quantity: int
+    buy_target: Optional[RuleTarget] = None
+    buy_quantity: int = 1
+    get_target: Optional[RuleTarget] = None
+    get_quantity: int = 1
 
 
-@dataclass
+@dataclass(frozen=True)
 class BundleSpec:
     """Bundle pricing specification"""
-    items: dict[str, int]  # sku -> quantity
+    items: tuple[tuple[str, int], ...] = ()  # tuple of (sku, quantity)
 
 
-@dataclass
+@dataclass(frozen=True, eq=True)
 class Rule:
-    """Promotion rule"""
+    """Promotion rule - immutable and hashable"""
     id: str
     type: Literal["percent_off", "fixed_off", "buy_x_get_y", "bundle_price", "order_threshold"]
     priority: int
-    group: Optional[str]  # Exclusivity group
+    group: Optional[str]
     stackable: bool
     
     # Type-specific fields
     target: Optional[RuleTarget] = None
-    percent_bp: Optional[int] = None  # Basis points for percent_off
-    fixed_minor: Optional[int] = None  # Fixed amount in minor units
+    percent_bp: Optional[int] = None
+    fixed_minor: Optional[int] = None
     buy_x_get_y: Optional[BuyXGetYSpec] = None
     bundle: Optional[BundleSpec] = None
-    min_spend_minor: Optional[int] = None  # For order_threshold
+    min_spend_minor: Optional[int] = None
     
     conditions: RuleConditions = field(default_factory=RuleConditions)
     limits: RuleLimits = field(default_factory=RuleLimits)
