@@ -109,6 +109,12 @@ class PricingSearch:
             if best_rule:
                 state.group_choices[group] = best_rule.id
         
+        # For no-group rules, greedily include if they have positive saving
+        for rule in self.non_stackable_no_group:
+            saving = self._estimate_rule_saving(rule, state.units_consumed)
+            if saving > 0:
+                state.group_choices[f"_nogr_{rule.id}"] = rule.id
+        
         # Evaluate this combination
         state = self._evaluate_leaf(state)
         return state
@@ -200,7 +206,29 @@ class PricingSearch:
             ]
             return sum(min(rule.fixed_minor or 0, u[4]) for u in available_units)
         
-        # For complex rules, return 0 (conservative)
+        elif rule.type == "buy_x_get_y" and rule.buy_x_get_y:
+            # Estimate saving for buy_x_get_y
+            buy_units = [
+                u for u in self.units
+                if (u[0], u[1]) not in consumed and self._matches_target(u, rule.buy_x_get_y.buy_target)
+            ]
+            get_units = [
+                u for u in self.units
+                if (u[0], u[1]) not in consumed and self._matches_target(u, rule.buy_x_get_y.get_target)
+            ]
+            
+            buy_qty = rule.buy_x_get_y.buy_quantity
+            get_qty = rule.buy_x_get_y.get_quantity
+            times = min(len(buy_units) // buy_qty, len(get_units) // get_qty) if get_qty > 0 else 0
+            
+            if times > 0:
+                # Estimate saving as the value of the cheapest get units
+                get_units_sorted = sorted(get_units[:get_qty * times], key=lambda u: u[4])
+                return sum(u[4] for u in get_units_sorted[:get_qty * times])
+            
+            return 0
+        
+        # For other rules, return 0 (conservative)
         return 0
     
     def _evaluate_leaf(self, state: SearchState) -> SearchState:
@@ -211,12 +239,17 @@ class PricingSearch:
         
         # Apply non-stackable rules
         for group, rule_id in sorted(state.group_choices.items()):
-            if rule_id:
-                rule = self.compiled.rules_by_id[rule_id]
-                units_used, saving = self._apply_rule(rule, consumed)
-                if units_used:
-                    consumed.update(units_used)
-                    applied.append((rule_id, list(units_used), saving))
+            if not rule_id:
+                continue
+                
+            rule = self.compiled.rules_by_id.get(rule_id)
+            if not rule:
+                continue
+                
+            units_used, saving = self._apply_rule(rule, consumed)
+            if units_used:
+                consumed.update(units_used)
+                applied.append((rule_id, list(units_used), saving))
         
         # Apply per-unit stackable rules to remaining units
         for unit in self.units:
