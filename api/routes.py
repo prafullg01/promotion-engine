@@ -116,6 +116,53 @@ async def get_quote(quote_id: int):
     return quote_data
 
 
+@router.get("/quotes/{quote_id}/replay")
+async def replay_quote(quote_id: int):
+    """Replay a quote with its original version and input"""
+    try:
+        quote_data = quotes.get_quote(quote_id)
+        if not quote_data:
+            raise HTTPException(status_code=404, detail="Quote not found")
+        
+        # Get the ruleset version used
+        version = quote_data['ruleset_version']
+        compiled = get_compiled_ruleset(version)
+        
+        # Extract input data
+        input_data = quote_data['input']
+        cart_lines = [
+            CartLine(**line) for line in input_data['cart_lines']
+        ]
+        customer = CustomerContext(**input_data['customer'])
+        
+        # Re-price with same version
+        claimed_offers = set()
+        if customer.customer_id:
+            claimed_offers = orders.get_active_claims(customer.customer_id)
+        
+        result = price_cart(compiled, cart_lines, customer, claimed_offers=claimed_offers)
+        
+        # Compare hashes
+        original_hash = quote_data['result_hash']
+        replay_hash = result.result_hash
+        
+        matches = (original_hash == replay_hash)
+        
+        return {
+            "quote_id": quote_id,
+            "original_total_minor": quote_data['total_minor'],
+            "replay_total_minor": result.total_minor,
+            "original_hash": original_hash,
+            "replay_hash": replay_hash,
+            "matches": matches,
+            "ruleset_version": version
+        }
+    
+    except Exception as e:
+        logger.error(f"Error replaying quote: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/orders", response_model=OrderResponse)
 async def create_order(request: OrderRequest):
     """Create an order from a quote"""
