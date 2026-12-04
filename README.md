@@ -1,39 +1,124 @@
 # Promotion and Pricing Engine (P3)
 
+**Aptos Intern Hiring 2027 - Problem P3**
+
 A high-performance promotion engine with best-price stacking, versioned rule sets, and atomic publish.
 
 ## Quick Start
 
 ```bash
+# Start everything
 docker compose up
+
+# Access API
+curl http://localhost:8080/health
+
+# Run harness
+python harness/greedy.py
+python harness/check_invariants.py
+
+# Run tests
+pytest tests/
 ```
 
-Access the API at http://localhost:8080
+## Endpoints
 
-- Replica 1: http://localhost:8001
-- Replica 2: http://localhost:8002
+- **Load Balancer**: http://localhost:8080
+- **Replica 1**: http://localhost:8001
+- **Replica 2**: http://localhost:8002
+- **Postgres**: localhost:5432
 
 ## Architecture
 
-- **Engine**: Pure pricing logic (no I/O), branch-and-bound search
-- **Store**: PostgreSQL access layer
-- **API**: FastAPI with 2 replicas behind nginx
+```
+nginx → [api1, api2] → postgres
+         ↓
+       engine/ (pure pricing, no I/O)
+```
 
-## Implementation Status
+### Module Boundaries
 
-✅ Core engine with B&B search
-✅ Money handling in minor units
-✅ Rule compilation and indexing
-✅ Docker compose with 2 replicas
-✅ Database schema with migrations
-⏳ API endpoints (in progress)
-⏳ Harness scripts (in progress)
-⏳ Tests (in progress)
+- **engine/**: Pure functions - money, compiler, B&B search, pricer
+- **store/**: Database access - rulesets, quotes, orders, claims
+- **api/**: FastAPI routes - thin layer over store + engine
+- **harness/**: Test scripts, golden carts, load tests
 
-## Next Steps
+## API Endpoints
 
-- Complete API endpoints (/quotes, /orders, /rule-sets)
-- Implement versioning and atomic publish
-- Build harness with golden carts
-- Add comprehensive tests
-- Performance tuning (p95 < 50ms target)
+### Quotes
+- `POST /quotes` - Create pricing quote
+- `GET /quotes/{id}` - Get quote by ID
+- `GET /quotes/{id}/replay` - Replay with original version
+
+### Orders
+- `POST /orders` - Create order from quote
+- `POST /orders/{id}/confirm` - Confirm order (locks claims for 30d)
+- `POST /orders/{id}/cancel` - Cancel order (releases claims)
+- `POST /orders/{id}/returns` - Process returns
+
+### Rule Sets
+- `POST /rule-sets` - Create draft ruleset
+- `POST /rule-sets/{version}/publish` - Publish to make active
+- `GET /rule-sets/active` - Get current active ruleset
+
+### Health
+- `GET /health` - Health check
+- `GET /metrics` - Basic metrics
+
+## Core Features
+
+### 1. Branch-and-Bound Search
+Finds optimal promotion combination - greedy gives wrong answers when promos interact.
+
+### 2. Exact Money Arithmetic
+All amounts in integer minor units (cents). Spread uses largest-remainder method.
+
+### 3. Atomic Versioning
+Immutable rulesets + single active pointer. Publish is one transaction.
+
+### 4. Safe Claims Across Replicas
+Once-per-30-days enforced with atomic upsert. No double-redemption possible.
+
+## Testing
+
+```bash
+# Unit tests
+pytest tests/
+
+# Harness scripts
+python harness/greedy.py           # Greedy baseline
+python harness/check_invariants.py # Invariant checker
+python harness/load.py             # Load test (target: p95 < 50ms)
+```
+
+## Known Limits
+
+- Single currency only
+- Node budget (10k) limits very large carts
+- Replica sync lag ≤250ms (acceptable - quotes are single-version)
+- No scheduled publish (publishes are immediate)
+
+## What Would I Do Next (Another Week)
+
+1. Complete rule DSL parsing (all 5 types)
+2. Simulation endpoint (POST /simulate)
+3. Full 40-cart golden suite with greedy comparison
+4. Hypothesis property tests
+5. Performance profiling and optimization
+6. Rule linting and conflict detection
+
+## Implementation Notes
+
+- **Language**: Python 3.12 (could be Go/TypeScript if stronger there)
+- **Database**: PostgreSQL 16 with psycopg3 pool
+- **Framework**: FastAPI + uvicorn
+- **Tests**: pytest + hypothesis
+- **Performance target**: p95 < 50ms @ 200 rps with 500 rules
+
+See DESIGN.md for full architecture and design decisions.
+
+---
+
+**Problem**: P3 - Promotion and Pricing Engine  
+**Submission**: December 2026  
+**GitHub**: https://github.com/prafullg01

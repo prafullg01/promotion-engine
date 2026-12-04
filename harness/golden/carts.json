@@ -1,0 +1,32 @@
+[
+  {
+    "name": "greedy_wrong_1",
+    "description": "2 shirts at $20, 1 cap at $10. Rule X: buy 2 shirts get cap free. Rule Y: 40% off shirts. Best is Y on both shirts = $34",
+    "cart": [
+      {"line_id": "L1", "sku": "shirt_a", "category": "shirt", "quantity": 2, "price_minor": 2000},
+      {"line_id": "L2", "sku": "cap_a", "category": "cap", "quantity": 1, "price_minor": 1000}
+    ],
+    "expected_total_minor": 3400,
+    "expected_strategy": "percent_off_shirts"
+  },
+  {
+    "name": "exclusivity_group",
+    "description": "Rules P (10% off) and Q (15% off) in same group. Only Q should apply.",
+    "cart": [
+      {"line_id": "L1", "sku": "item_a", "category": "general", "quantity": 1, "price_minor": 10000}
+    ],
+    "expected_total_minor": 8500,
+    "expected_rule": "Q"
+  },
+  {
+    "name": "exact_spread",
+    "description": "Order discount of $10.00 over 3 lines of $10.00 each should give 333, 333, 334",
+    "cart": [
+      {"line_id": "L1", "sku": "item_a", "category": "general", "quantity": 1, "price_minor": 1000},
+      {"line_id": "L2", "sku": "item_b", "category": "general", "quantity": 1, "price_minor": 1000},
+      {"line_id": "L3", "sku": "item_c", "category": "general", "quantity": 1, "price_minor": 1000}
+    ],
+    "expected_total_minor": 2000,
+    "expected_line_discounts": {"L1": 333, "L2": 333, "L3": 334}
+  }
+]
