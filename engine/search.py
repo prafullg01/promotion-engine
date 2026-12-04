@@ -42,12 +42,17 @@ class PricingSearch:
         # Separate candidates by type
         self.non_stackable_groups = {}
         self.stackable_rules = []
+        self.non_stackable_no_group = []  # Non-stackable but no group
         
         for rule in candidates:
-            if not rule.stackable and rule.group:
-                if rule.group not in self.non_stackable_groups:
-                    self.non_stackable_groups[rule.group] = []
-                self.non_stackable_groups[rule.group].append(rule)
+            if not rule.stackable:
+                if rule.group:
+                    if rule.group not in self.non_stackable_groups:
+                        self.non_stackable_groups[rule.group] = []
+                    self.non_stackable_groups[rule.group].append(rule)
+                else:
+                    # Non-stackable but no group - treat each as its own group
+                    self.non_stackable_no_group.append(rule)
             elif rule.stackable:
                 self.stackable_rules.append(rule)
         
@@ -63,6 +68,10 @@ class PricingSearch:
         
         # Branch on exclusivity groups
         group_names = sorted(self.non_stackable_groups.keys())
+        
+        # Add non-stackable no-group rules as individual "groups"
+        for rule in self.non_stackable_no_group:
+            group_names.append(f"_nogr_{rule.id}")
         
         initial_state = SearchState(
             group_choices={},
@@ -122,10 +131,16 @@ class PricingSearch:
             return
         
         group = groups[group_idx]
-        rules = self.non_stackable_groups[group]
         
-        # Branch: try each rule in this group, plus None
-        choices = [None] + [r.id for r in rules]
+        # Check if this is a real group or a no-group rule
+        if group.startswith("_nogr_"):
+            rule_id = group.replace("_nogr_", "")
+            # Binary choice: use this rule or not
+            choices = [None, rule_id]
+        else:
+            rules = self.non_stackable_groups[group]
+            # Branch: try each rule in this group, plus None
+            choices = [None] + [r.id for r in rules]
         
         for choice in choices:
             new_state = SearchState(
@@ -151,9 +166,20 @@ class PricingSearch:
         for i in range(next_idx, len(groups)):
             group = groups[i]
             group_max = 0
-            for rule in self.non_stackable_groups[group]:
-                saving = self._estimate_rule_saving(rule, state.units_consumed)
-                group_max = max(group_max, saving)
+            
+            if group.startswith("_nogr_"):
+                # No-group rule
+                rule_id = group.replace("_nogr_", "")
+                rule = self.compiled.rules_by_id.get(rule_id)
+                if rule:
+                    saving = self._estimate_rule_saving(rule, state.units_consumed)
+                    group_max = saving
+            else:
+                # Regular group
+                for rule in self.non_stackable_groups.get(group, []):
+                    saving = self._estimate_rule_saving(rule, state.units_consumed)
+                    group_max = max(group_max, saving)
+            
             max_additional_saving += group_max
         
         return state.total_minor - max_additional_saving

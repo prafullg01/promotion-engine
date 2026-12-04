@@ -39,25 +39,12 @@ def compile_ruleset(version: int, rules: list[Rule]) -> CompiledRuleSet:
                 global_rules.append(rule)
         
         elif rule.type == "buy_x_get_y":
-            # Index by buy target
-            if rule.buy_x_get_y and rule.buy_x_get_y.buy_target:
-                target = rule.buy_x_get_y.buy_target
-                if target.sku:
-                    rules_by_sku[target.sku].append(rule)
-                elif target.category:
-                    rules_by_category[target.category].append(rule)
-                else:
-                    global_rules.append(rule)
-            else:
-                global_rules.append(rule)
+            # Buy X Get Y rules are global - need to check all items
+            global_rules.append(rule)
         
         elif rule.type == "bundle_price":
-            # Bundle rules need to check all SKUs
-            if rule.bundle:
-                for sku in rule.bundle.items.keys():
-                    rules_by_sku[sku].append(rule)
-            else:
-                global_rules.append(rule)
+            # Bundle rules are global - need to check all SKUs
+            global_rules.append(rule)
         
         elif rule.type == "order_threshold":
             global_rules.append(rule)
