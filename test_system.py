@@ -12,7 +12,7 @@ def test_money_spread():
     result = spread_discount(1000, [1000, 1000, 1000])
     assert result == [333, 333, 334], f"Expected [333,333,334], got {result}"
     assert sum(result) == 1000
-    print("✓ Money spread: OK")
+    print("[OK] Money spread: OK")
 
 
 def test_simple_pricing():
@@ -52,7 +52,7 @@ def test_simple_pricing():
     # 10000 - 20% = 8000
     assert result.total_minor == 8000, f"Expected 8000, got {result.total_minor}"
     assert result.discount_minor == 2000
-    print("✓ Simple pricing: OK")
+    print("[OK] Simple pricing: OK")
 
 
 def test_determinism():
@@ -83,7 +83,7 @@ def test_determinism():
         hashes.append(result.result_hash)
     
     assert len(set(hashes)) == 1, "Pricing not deterministic!"
-    print("✓ Determinism: OK")
+    print("[OK] Determinism: OK")
 
 
 def test_money_invariant():
@@ -112,7 +112,7 @@ def test_money_invariant():
     line_sum = sum(result.line_discounts.values())
     assert line_sum == result.discount_minor, \
         f"Line sum {line_sum} != total discount {result.discount_minor}"
-    print("✓ Money invariant: OK")
+    print("[OK] Money invariant: OK")
 
 
 def main():
@@ -129,15 +129,15 @@ def main():
         
         print()
         print("=" * 60)
-        print("ALL TESTS PASSED ✓")
+        print("ALL TESTS PASSED")
         print("=" * 60)
         return 0
     
     except AssertionError as e:
-        print(f"\n✗ TEST FAILED: {e}")
+        print(f"\n[FAIL] TEST FAILED: {e}")
         return 1
     except Exception as e:
-        print(f"\n✗ ERROR: {e}")
+        print(f"\n[ERROR] ERROR: {e}")
         import traceback
         traceback.print_exc()
         return 1

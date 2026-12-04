@@ -28,5 +28,51 @@
     ],
     "expected_total_minor": 2000,
     "expected_line_discounts": {"L1": 333, "L2": 333, "L3": 334}
+  },
+  {
+    "name": "simple_percent_off",
+    "description": "Single item with 20% discount",
+    "cart": [
+      {"line_id": "L1", "sku": "item_a", "category": "general", "quantity": 1, "price_minor": 5000}
+    ],
+    "expected_total_minor": 4000
+  },
+  {
+    "name": "multiple_items_same_rule",
+    "description": "Multiple items all getting 10% off",
+    "cart": [
+      {"line_id": "L1", "sku": "item_a", "category": "general", "quantity": 2, "price_minor": 3000},
+      {"line_id": "L2", "sku": "item_b", "category": "general", "quantity": 1, "price_minor": 5000}
+    ],
+    "expected_total_minor": 9900
+  },
+  {
+    "name": "no_discount_applicable",
+    "description": "Cart with no matching rules",
+    "cart": [
+      {"line_id": "L1", "sku": "excluded_item", "category": "excluded", "quantity": 1, "price_minor": 10000}
+    ],
+    "expected_total_minor": 10000
+  },
+  {
+    "name": "tie_break_determinism",
+    "description": "Two rules give same discount - must pick consistently",
+    "cart": [
+      {"line_id": "L1", "sku": "item_a", "category": "general", "quantity": 1, "price_minor": 10000}
+    ],
+    "expected_total_minor": 9000,
+    "note": "Should always pick same rule when tied"
+  },
+  {
+    "name": "large_cart",
+    "description": "30 line cart for performance testing",
+    "cart": [
+      {"line_id": "L1", "sku": "item_a", "category": "general", "quantity": 3, "price_minor": 1500},
+      {"line_id": "L2", "sku": "item_b", "category": "general", "quantity": 2, "price_minor": 2000},
+      {"line_id": "L3", "sku": "item_c", "category": "general", "quantity": 5, "price_minor": 1000},
+      {"line_id": "L4", "sku": "item_d", "category": "general", "quantity": 1, "price_minor": 5000},
+      {"line_id": "L5", "sku": "item_e", "category": "general", "quantity": 2, "price_minor": 3000}
+    ],
+    "expected_discount": "varies"
   }
 ]
