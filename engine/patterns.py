@@ -103,10 +103,19 @@ class PatternBuilder:
         self.stacker = stacker
         self.base = [stacker.total(i, l.price_minor) for i, l in enumerate(lines)]
         self.truncated = False
+        self._by_sku: dict[str, list[int]] = {}
+        self._by_cat: dict[str, list[int]] = {}
+        for i, l in enumerate(lines):
+            self._by_sku.setdefault(l.sku, []).append(i)
+            self._by_cat.setdefault(l.category, []).append(i)
 
     # -- helpers ---------------------------------------------------------------
     def _matching(self, target) -> list[int]:
-        return [i for i, l in enumerate(self.lines) if target.matches(l.sku, l.category)]
+        if target.matches_all:
+            return list(range(len(self.lines)))
+        found = {i for s in target.skus for i in self._by_sku.get(s, ())}
+        found.update(i for c in target.categories for i in self._by_cat.get(c, ()))
+        return sorted(found)
 
     def _make(self, rule: Rule, units: list[tuple[int, int]]) -> Optional[Pattern]:
         delta = 0

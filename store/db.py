@@ -7,9 +7,14 @@ import logging
 import os
 from pathlib import Path
 
+import orjson
 from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
+from psycopg.types.json import Jsonb, set_json_dumps, set_json_loads
 from psycopg_pool import AsyncConnectionPool
+
+# orjson is several times faster than the stdlib for the ~16 KB quote documents.
+set_json_dumps(orjson.dumps)
+set_json_loads(orjson.loads)
 
 log = logging.getLogger(__name__)
 

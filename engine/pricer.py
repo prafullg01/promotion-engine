@@ -31,7 +31,7 @@ from .rules import Rule
 from .search import PackingSearch
 
 ENGINE_VERSION = "2.0.0"
-DEFAULT_NODE_BUDGET = 20_000
+DEFAULT_NODE_BUDGET = 5_000
 MAX_ORDER_SUBSETS = 64
 
 
@@ -175,9 +175,15 @@ def price_cart(
     #    (threshold, blocked groups). Minimising the item-level net subject to
     #    net >= threshold is optimal because order discounts never grow as net shrinks
     #    faster than net itself (percent: (1-p)*net, fixed: net - a).
-    solved: dict[tuple, object] = {}
+    #    The unconstrained optimum is solved first. If it already fits a subset's cap
+    #    and uses none of its blocked groups, it is optimal for that subset too (it is
+    #    the best of a superset of solutions), so most subsets need no extra search.
     nodes_left = node_budget
     exhaustive = not builder.truncated
+    free = search.solve(None, frozenset(), nodes_left)
+    nodes_left -= free.nodes
+    exhaustive = exhaustive and free.exhaustive
+    solved: dict[tuple, object] = {(None, frozenset()): free}
     best = None
     for subset in _order_subsets(order_rules):
         threshold = max((r.min_subtotal_minor for r in subset), default=0)
@@ -187,10 +193,22 @@ def price_cart(
         blocked = frozenset(r.group for r in subset if r.group)
         key = (cap, blocked)
         if key not in solved:
-            packing = search.solve(cap, blocked, max(nodes_left, 1))
-            nodes_left -= packing.nodes
-            exhaustive = exhaustive and packing.exhaustive
-            solved[key] = packing
+            if (cap is None or free.saving <= cap) and not free.uses_group(blocked):
+                solved[key] = free
+            else:
+                # Same argument one level down: the cheap uncapped solve for this
+                # blocked set is optimal under the cap whenever it already fits.
+                if (None, blocked) not in solved:
+                    packing = search.solve(None, blocked, max(nodes_left, 1))
+                    nodes_left -= packing.nodes
+                    exhaustive = exhaustive and packing.exhaustive
+                    solved[(None, blocked)] = packing
+                packing = solved[(None, blocked)]
+                if cap is not None and packing.saving > cap:
+                    packing = search.solve(cap, blocked, max(nodes_left, 1))
+                    nodes_left -= packing.nodes
+                    exhaustive = exhaustive and packing.exhaustive
+                solved[key] = packing
         packing = solved[key]
         item_net = base_net - packing.saving
         order_disc = _order_discounts(subset, item_net)
@@ -278,7 +296,10 @@ def price_cart(
         "rejected": [{"rule": rid, "reason": rejected[rid]}
                      for rid in sorted(rejected, key=lambda x: compiled.by_id[x].sort_key)],
         "search": {"patterns": len(all_patterns), "nodes": node_budget - nodes_left,
-                   "exhaustive": exhaustive},
+                   "exhaustive": exhaustive,
+                   # 0 when proven optimal; otherwise a proven ceiling on how much more
+                   # item-level saving any packing could have found.
+                   "max_missed_saving": packing.upper_bound - packing.saving},
     }
     body = {"total_minor": total, "lines": [lr.__dict__ for lr in line_results], "trace": trace}
     digest = hashlib.sha256(json.dumps(body, sort_keys=True, default=list).encode()).hexdigest()

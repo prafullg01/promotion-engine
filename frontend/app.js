@@ -1,5 +1,5 @@
 // API Configuration
-const API_URL = 'http://localhost:8090';
+const API_URL = '';  // same origin: nginx serves this page and proxies the API
 
 let currentQuoteId = null;
 let currentOrderId = null;
@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     checkAPIStatus();
     loadActiveRules();
     initScrollAnimations();
-    
+
     // Check API status every 30 seconds
     setInterval(checkAPIStatus, 30000);
 });
@@ -97,24 +97,24 @@ function removeItem(button) {
 function getCartLines() {
     const items = document.querySelectorAll('.cart-item');
     const lines = [];
-    
+
     items.forEach((item, index) => {
         const sku = item.querySelector('.item-sku').value.trim();
         const category = item.querySelector('.item-category').value.trim();
         const quantity = parseInt(item.querySelector('.item-quantity').value);
         const price = parseFloat(item.querySelector('.item-price').value);
-        
+
         if (sku && quantity > 0 && price >= 0) {
             lines.push({
                 line_id: `L${index + 1}`,
                 sku: sku,
                 category: category || 'general',
-                quantity: quantity,
+                qty: quantity,
                 price_minor: Math.round(price * 100)
             });
         }
     });
-    
+
     return lines;
 }
 
@@ -131,19 +131,19 @@ function getCustomerContext() {
 // Calculate price
 async function calculatePrice() {
     const cartLines = getCartLines();
-    
+
     if (cartLines.length === 0) {
         alert('Please add at least one item to the cart');
         return;
     }
-    
+
     const customer = getCustomerContext();
-    
+
     const payload = {
-        cart_lines: cartLines,
+        lines: cartLines,
         customer: customer
     };
-    
+
     try {
         const response = await fetch(`${API_URL}/quotes`, {
             method: 'POST',
@@ -152,19 +152,19 @@ async function calculatePrice() {
             },
             body: JSON.stringify(payload)
         });
-        
+
         if (!response.ok) {
             const error = await response.text();
             throw new Error(error);
         }
-        
+
         const result = await response.json();
         displayPricingResult(result);
         currentQuoteId = result.quote_id;
-        
+
         // Enable order section
         updateOrderSection();
-        
+
     } catch (error) {
         alert(`Error calculating price: ${error.message}`);
         console.error(error);
@@ -174,12 +174,12 @@ async function calculatePrice() {
 // Display pricing result
 function displayPricingResult(result) {
     const resultEl = document.getElementById('pricingResult');
-    
+
     const gross = result.gross_minor / 100;
     const discount = result.discount_minor / 100;
     const total = result.total_minor / 100;
     const savings = gross > 0 ? ((discount / gross) * 100).toFixed(1) : 0;
-    
+
     let html = `
         <div class="price-breakdown">
             <div class="price-row">
@@ -196,44 +196,31 @@ function displayPricingResult(result) {
             </div>
         </div>
     `;
-    
-    if (result.applied_rules && result.applied_rules.length > 0) {
-        html += `
-            <div class="applied-promotions">
-                <h4>🎉 Applied Promotions</h4>
-        `;
-        
-        const ruleGroups = {};
-        result.applied_rules.forEach(rule => {
-            if (!ruleGroups[rule.rule_id]) {
-                ruleGroups[rule.rule_id] = {
-                    id: rule.rule_id,
-                    saving: 0,
-                    units: 0
-                };
-            }
-            ruleGroups[rule.rule_id].saving += rule.saving_minor;
-            ruleGroups[rule.rule_id].units++;
+
+    const applied = result.trace.applied;
+    if (applied.length > 0) {
+        html += `<div class="applied-promotions"><h4>🎉 Applied Promotions (rule set v${result.version})</h4>`;
+        applied.forEach(a => {
+            const where = a.level === 'order' ? 'whole order' : a.units.join(', ');
+            html += `<div class="applied-promotion"><strong>${a.rule}</strong>: saved $${(a.saving / 100).toFixed(2)} on ${where}</div>`;
         });
-        
-        Object.values(ruleGroups).forEach(group => {
-            html += `
-                <div class="applied-promotion">
-                    <strong>${group.id}</strong>: Saved $${(group.saving / 100).toFixed(2)} on ${group.units} unit(s)
-                </div>
-            `;
-        });
-        
         html += `</div>`;
     }
-    
+    if (result.trace.rejected.length > 0) {
+        html += `<div class="applied-promotions"><h4>Not applied</h4>`;
+        result.trace.rejected.forEach(r => {
+            html += `<div class="applied-promotion"><strong>${r.rule}</strong>: ${r.reason}</div>`;
+        });
+        html += `</div>`;
+    }
+
     resultEl.innerHTML = html;
 }
 
 // Update order section
 function updateOrderSection() {
     const orderSection = document.getElementById('orderSection');
-    
+
     if (currentQuoteId && !currentOrderId) {
         orderSection.innerHTML = `
             <button class="btn-primary" onclick="createOrder()">📦 Create Order</button>
@@ -256,7 +243,7 @@ async function createOrder() {
         alert('Please calculate a price first');
         return;
     }
-    
+
     try {
         const response = await fetch(`${API_URL}/orders`, {
             method: 'POST',
@@ -267,15 +254,15 @@ async function createOrder() {
                 quote_id: currentQuoteId
             })
         });
-        
+
         if (!response.ok) {
             throw new Error('Failed to create order');
         }
-        
+
         const result = await response.json();
         currentOrderId = result.order_id;
         updateOrderSection();
-        
+
     } catch (error) {
         alert(`Error creating order: ${error.message}`);
     }
@@ -284,19 +271,19 @@ async function createOrder() {
 // Confirm order
 async function confirmOrder() {
     if (!currentOrderId) return;
-    
+
     try {
         const response = await fetch(`${API_URL}/orders/${currentOrderId}/confirm`, {
             method: 'POST'
         });
-        
+
         if (!response.ok) {
             throw new Error('Failed to confirm order');
         }
-        
+
         alert('Order confirmed successfully! ✅');
         resetOrder();
-        
+
     } catch (error) {
         alert(`Error confirming order: ${error.message}`);
     }
@@ -305,23 +292,23 @@ async function confirmOrder() {
 // Cancel order
 async function cancelOrder() {
     if (!currentOrderId) return;
-    
+
     if (!confirm('Are you sure you want to cancel this order?')) {
         return;
     }
-    
+
     try {
         const response = await fetch(`${API_URL}/orders/${currentOrderId}/cancel`, {
             method: 'POST'
         });
-        
+
         if (!response.ok) {
             throw new Error('Failed to cancel order');
         }
-        
+
         alert('Order cancelled');
         resetOrder();
-        
+
     } catch (error) {
         alert(`Error cancelling order: ${error.message}`);
     }
@@ -330,22 +317,22 @@ async function cancelOrder() {
 // Replay quote
 async function replayQuote() {
     if (!currentQuoteId) return;
-    
+
     try {
         const response = await fetch(`${API_URL}/quotes/${currentQuoteId}/replay`);
-        
+
         if (!response.ok) {
             throw new Error('Failed to replay quote');
         }
-        
+
         const result = await response.json();
-        
+
         if (result.matches) {
             alert('✅ Replay matches! Price is consistent.');
         } else {
-            alert(`⚠️ Replay does not match!\nOriginal: $${result.original_total_minor / 100}\nReplay: $${result.replay_total_minor / 100}`);
+            alert(`⚠️ Replay does not match!\nOriginal: $${result.original.total_minor / 100}\nReplay: $${result.replay.total_minor / 100}`);
         }
-        
+
     } catch (error) {
         alert(`Error replaying quote: ${error.message}`);
     }
@@ -361,17 +348,17 @@ function resetOrder() {
 // Load active rules
 async function loadActiveRules() {
     const rulesEl = document.getElementById('activeRules');
-    
+
     try {
         const response = await fetch(`${API_URL}/rule-sets/active`);
-        
+
         if (!response.ok) {
             throw new Error('Failed to load rules');
         }
-        
+
         const result = await response.json();
         displayRules(result.rules);
-        
+
     } catch (error) {
         rulesEl.innerHTML = '<div class="loading">No active rules</div>';
     }
@@ -380,29 +367,29 @@ async function loadActiveRules() {
 // Display rules
 function displayRules(rules) {
     const rulesEl = document.getElementById('activeRules');
-    
+
     if (rules.length === 0) {
         rulesEl.innerHTML = '<div class="loading-state">No active promotions</div>';
         return;
     }
-    
+
     rulesEl.innerHTML = rules.map(rule => {
         let details = '';
-        
+
         if (rule.type === 'percent_off') {
             details = `${rule.percent_bp / 100}% off`;
         } else if (rule.type === 'fixed_off') {
-            details = `$${rule.fixed_minor / 100} off`;
+            details = `$${rule.amount_minor / 100} off`;
+        } else {
+            details = rule.type.split('_').join(' ');
         }
-        
+
         if (rule.target) {
-            if (rule.target.category) {
-                details += ` on ${rule.target.category}`;
-            } else if (rule.target.sku) {
-                details += ` on ${rule.target.sku}`;
-            }
+            const t = [].concat(rule.target.categories || [], rule.target.skus || [],
+                                rule.target.category || [], rule.target.sku || []);
+            if (t.length) details += ` on ${t.join(', ')}`;
         }
-        
+
         return `
             <div class="promotion-item">
                 <div class="promotion-header">
@@ -431,7 +418,7 @@ function closeRuleModal() {
 // Update rule fields based on type
 function updateRuleFields() {
     const type = document.getElementById('newRuleType').value;
-    
+
     if (type === 'percent_off') {
         document.getElementById('percentField').style.display = 'block';
         document.getElementById('fixedField').style.display = 'none';
@@ -449,62 +436,63 @@ async function createRule() {
     const category = document.getElementById('newRuleCategory').value.trim();
     const stackable = document.getElementById('newRuleStackable').checked;
     const channels = document.getElementById('newRuleChannels').value.trim();
-    
+
     if (!ruleId) {
         alert('Please enter a rule ID');
         return;
     }
-    
+
     const rule = {
         id: ruleId,
         type: type,
         priority: priority,
-        group: null,
-        stackable: stackable,
-        target: category ? { category: category } : null,
-        conditions: channels ? { channels: channels.split(',').map(c => c.trim()) } : null
+        stackable: stackable
     };
-    
+    if (category) rule.target = { categories: [category] };
+    if (channels) rule.conditions = { channels: channels.split(',').map(c => c.trim()) };
+
     if (type === 'percent_off') {
         const percent = parseFloat(document.getElementById('newRulePercent').value);
         rule.percent_bp = Math.round(percent * 100);
     } else {
         const fixed = parseFloat(document.getElementById('newRuleFixed').value);
-        rule.fixed_minor = Math.round(fixed * 100);
+        rule.amount_minor = Math.round(fixed * 100);
     }
-    
+
     try {
-        // Create ruleset
+        // A new version = the active rules plus this one (versions are immutable)
+        const active = await (await fetch(`${API_URL}/rule-sets/active`)).json();
         const createResponse = await fetch(`${API_URL}/rule-sets`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                rules: [rule]
+                rules: active.rules.filter(r => r.id !== rule.id).concat([rule]),
+                note: `UI: add ${rule.id}`
             })
         });
-        
+
         if (!createResponse.ok) {
-            throw new Error('Failed to create ruleset');
+            throw new Error(await createResponse.text());
         }
-        
+
         const created = await createResponse.json();
         const version = created.version;
-        
+
         // Publish ruleset
         const publishResponse = await fetch(`${API_URL}/rule-sets/${version}/publish`, {
             method: 'POST'
         });
-        
+
         if (!publishResponse.ok) {
             throw new Error('Failed to publish ruleset');
         }
-        
+
         alert('✅ Promotion created and published!');
         closeRuleModal();
         loadActiveRules();
-        
+
     } catch (error) {
         alert(`Error creating rule: ${error.message}`);
     }

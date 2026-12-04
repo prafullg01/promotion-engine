@@ -11,6 +11,7 @@ x-api: &api
   environment: &api-env
     DATABASE_URL: postgresql://promo:promo@postgres:5432/promotions
     DB_POOL_MAX: "10"
+    WEB_CONCURRENCY: "3"
     CLAIM_HOLD_SECONDS: "900"
     QUOTE_TTL_SECONDS: "900"
 

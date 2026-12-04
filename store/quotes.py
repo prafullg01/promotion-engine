@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from psycopg.types.json import Jsonb
+from psycopg.types.json import Json
 
 from .db import pool
 
@@ -33,12 +33,17 @@ async def read_context(customer_id: Optional[str]) -> dict:
 
 async def insert(version: int, engine_version: str, customer_id: Optional[str], request: dict,
                  result: dict, supersedes: Optional[int] = None) -> tuple[int, datetime]:
-    async with pool().connection() as conn:
+    async with pool().connection() as conn, conn.transaction():
+        # Quotes are an audit trail, not money: commit without waiting for the WAL
+        # flush. A database crash can lose the last few hundred ms of quotes (never
+        # orders or claims, which commit synchronously); such a quote cannot be
+        # redeemed or replayed and the client simply quotes again.
+        await conn.execute("SET LOCAL synchronous_commit = off")
         cur = await conn.execute(
             "INSERT INTO quotes (ruleset_version, engine_version, customer_id, request, result,"
             " total_minor, discount_minor, result_hash, supersedes)"
             " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id, created_at",
-            (version, engine_version, customer_id, Jsonb(request), Jsonb(result),
+            (version, engine_version, customer_id, Json(request), Json(result),
              result["total_minor"], result["discount_minor"], result["result_hash"], supersedes))
         row = await cur.fetchone()
     return row["id"], row["created_at"]

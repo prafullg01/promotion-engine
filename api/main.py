@@ -9,6 +9,7 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
+import orjson
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
@@ -96,9 +97,16 @@ async def metrics():
 
 # --------------------------------------------------------------------------- quotes
 
+# Hot endpoints serialise with orjson directly: skipping FastAPI's recursive
+# jsonable_encoder on a ~13 KB trace saves real CPU per request.
+def fast_json(body, status_code: int = 200) -> Response:
+    return Response(orjson.dumps(body), status_code=status_code, media_type="application/json")
+
+
 @app.post("/quotes", status_code=201)
 async def create_quote(body: QuoteIn):
-    return await service.create_quote([l.model_dump() for l in body.lines], body.customer.model_dump())
+    q = await service.create_quote([l.model_dump() for l in body.lines], body.customer.model_dump())
+    return fast_json(q, 201)
 
 
 @app.get("/quotes/{quote_id}")
@@ -113,16 +121,15 @@ async def get_quote(quote_id: int):
 
 @app.get("/quotes/{quote_id}/replay")
 async def replay_quote(quote_id: int):
-    return await service.replay_quote(quote_id)
+    return fast_json(await service.replay_quote(quote_id))
 
 
 # --------------------------------------------------------------------------- orders
 
 @app.post("/orders")
-async def create_order(body: OrderIn, response: Response):
+async def create_order(body: OrderIn):
     created, order = await service.place_order(body.quote_id)
-    response.status_code = 201 if created else 200
-    return order
+    return fast_json(order, 201 if created else 200)
 
 
 @app.get("/orders/{order_id}")

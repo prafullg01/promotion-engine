@@ -43,8 +43,8 @@ CREATE TABLE IF NOT EXISTS quotes (
     ruleset_version  INTEGER NOT NULL REFERENCES rule_sets (version),
     engine_version   TEXT NOT NULL,
     customer_id      TEXT,
-    request          JSONB NOT NULL,
-    result           JSONB NOT NULL,
+    request          JSON NOT NULL,   -- JSON, not JSONB: stored and returned whole, never
+    result           JSON NOT NULL,   -- queried inside, so skip the binary conversion
     total_minor      BIGINT NOT NULL,
     discount_minor   BIGINT NOT NULL,
     result_hash      TEXT NOT NULL,

@@ -1,4 +1,4 @@
 -r requirements.txt
-pytest==8.3.4
-hypothesis==6.122.3
-httpx==0.28.1
+pytest==9.2.0
+hypothesis==6.170.28
+httpx==0.29.0
