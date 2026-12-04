@@ -1,0 +1,15 @@
+[
+  {"id": "SHIRT40", "type": "percent_off", "priority": 10, "target": {"categories": ["shirt"]}, "percent_bp": 4000},
+  {"id": "SHIRTS_CAP", "type": "buy_x_get_y", "priority": 20,
+   "buy": {"target": {"categories": ["shirt"]}, "qty": 2}, "get": {"target": {"categories": ["cap"]}, "qty": 1}},
+  {"id": "MEAL", "type": "bundle_price", "priority": 5,
+   "items": [{"target": {"skus": ["burger"]}, "qty": 1}, {"target": {"skus": ["fries"]}, "qty": 1},
+             {"target": {"skus": ["cola"]}, "qty": 1}], "price_minor": 999},
+  {"id": "SPEND50", "type": "order_threshold", "priority": 5, "min_subtotal_minor": 5000, "amount_minor": 500},
+  {"id": "FIFTH_VISIT", "type": "percent_off", "priority": 3, "group": "loyalty", "percent_bp": 2000,
+   "conditions": {"nth_visit": 5}},
+  {"id": "MONTHLY15", "type": "percent_off", "priority": 2, "group": "loyalty", "percent_bp": 1500,
+   "limits": {"once_per_days": 30}},
+  {"id": "APP5", "type": "percent_off", "priority": 1, "stackable": true, "percent_bp": 500,
+   "conditions": {"channels": ["app"]}}
+]

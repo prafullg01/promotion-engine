@@ -1,0 +1,1926 @@
+[
+ {
+  "name": "greedy_wrong_shirts_cap",
+  "description": "PDF example. X: buy 2 shirts get cap free (save 1000). Y: 40% off shirts (save 800 each). Best: Y on both shirts, cap full price.",
+  "rules": [
+   {
+    "id": "X",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "shirt"
+      ]
+     },
+     "qty": 2
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "cap"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   },
+   {
+    "id": "Y",
+    "type": "percent_off",
+    "percent_bp": 4000,
+    "target": {
+     "categories": [
+      "shirt"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "shirt",
+    "sku": "SH1",
+    "category": "shirt",
+    "qty": 2,
+    "price_minor": 2000
+   },
+   {
+    "line_id": "cap",
+    "sku": "CP1",
+    "category": "cap",
+    "qty": 1,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 3400,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "Y"
+  ]
+ },
+ {
+  "name": "greedy_wrong_meal_vs_items",
+  "description": "Meal bundle burger+fries for 900 saves 300; fries 60% off (240) + burger 25% off (200) save 440.",
+  "rules": [
+   {
+    "id": "MEAL",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "burger"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "fries"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 900
+   },
+   {
+    "id": "FRY60",
+    "type": "percent_off",
+    "percent_bp": 6000,
+    "target": {
+     "skus": [
+      "fries"
+     ]
+    }
+   },
+   {
+    "id": "BRG25",
+    "type": "percent_off",
+    "percent_bp": 2500,
+    "target": {
+     "skus": [
+      "burger"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "b",
+    "sku": "burger",
+    "category": "main",
+    "qty": 1,
+    "price_minor": 800
+   },
+   {
+    "line_id": "f",
+    "sku": "fries",
+    "category": "side",
+    "qty": 1,
+    "price_minor": 400
+   }
+  ],
+  "expected_total_minor": 760,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "BRG25",
+   "FRY60"
+  ]
+ },
+ {
+  "name": "greedy_wrong_buy3get1_vs_fixed",
+  "description": "Buy 3 tees get 1 free saves 2000 on 4 tees; 600 off each tee saves 2400.",
+  "rules": [
+   {
+    "id": "B3G1",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "tee"
+      ]
+     },
+     "qty": 3
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "tee"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   },
+   {
+    "id": "TEE6",
+    "type": "fixed_off",
+    "amount_minor": 600,
+    "target": {
+     "categories": [
+      "tee"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "t",
+    "sku": "TEE",
+    "category": "tee",
+    "qty": 4,
+    "price_minor": 2000
+   }
+  ],
+  "expected_total_minor": 5600,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "TEE6"
+  ]
+ },
+ {
+  "name": "greedy_wrong_group_blocks",
+  "description": "Same group: 50% off shoes (500 on one unit) vs 30% off everything (1200 on four). Greedy takes the biggest single unit saving and locks the group.",
+  "rules": [
+   {
+    "id": "SHOE50",
+    "type": "percent_off",
+    "percent_bp": 5000,
+    "target": {
+     "categories": [
+      "shoe"
+     ]
+    },
+    "group": "season"
+   },
+   {
+    "id": "ALL30",
+    "type": "percent_off",
+    "percent_bp": 3000,
+    "group": "season"
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "shoe",
+    "sku": "SHOE",
+    "category": "shoe",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "shirt",
+    "sku": "SHIRT",
+    "category": "shirt",
+    "qty": 3,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 2800,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "ALL30"
+  ]
+ },
+ {
+  "name": "greedy_wrong_threshold",
+  "description": "20% off jacket drops subtotal 5500 to 4900, under the 5000 threshold for 1000 off. Best: skip the item discount.",
+  "rules": [
+   {
+    "id": "SPEND50",
+    "type": "order_threshold",
+    "min_subtotal_minor": 5000,
+    "amount_minor": 1000
+   },
+   {
+    "id": "JKT20",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "target": {
+     "skus": [
+      "jacket"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "j",
+    "sku": "jacket",
+    "category": "outer",
+    "qty": 1,
+    "price_minor": 3000
+   },
+   {
+    "line_id": "s",
+    "sku": "scarf",
+    "category": "acc",
+    "qty": 1,
+    "price_minor": 2500
+   }
+  ],
+  "expected_total_minor": 4500,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "SPEND50"
+  ]
+ },
+ {
+  "name": "greedy_wrong_socks",
+  "description": "4 socks at 400. Buy 2 get 1 free saves 400 once; pair bundle (2 for 500) saves 300 twice.",
+  "rules": [
+   {
+    "id": "B2G1",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "sock"
+      ]
+     },
+     "qty": 2
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "sock"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   },
+   {
+    "id": "PAIR",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "categories": [
+        "sock"
+       ]
+      },
+      "qty": 2
+     }
+    ],
+    "price_minor": 500
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "s",
+    "sku": "SOCK",
+    "category": "sock",
+    "qty": 4,
+    "price_minor": 400
+   }
+  ],
+  "expected_total_minor": 1000,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "PAIR"
+  ]
+ },
+ {
+  "name": "greedy_wrong_overlapping_bundles",
+  "description": "A+B saves 500 but blocks A+C (300) and B+D (300) which together save 600.",
+  "rules": [
+   {
+    "id": "AB",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "A"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "B"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 1000
+   },
+   {
+    "id": "AC",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "A"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "C"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 900
+   },
+   {
+    "id": "BD",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "B"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "D"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 800
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 800
+   },
+   {
+    "line_id": "b",
+    "sku": "B",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 700
+   },
+   {
+    "line_id": "c",
+    "sku": "C",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 400
+   },
+   {
+    "line_id": "d",
+    "sku": "D",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 400
+   }
+  ],
+  "expected_total_minor": 1700,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "AC",
+   "BD"
+  ]
+ },
+ {
+  "name": "greedy_wrong_books",
+  "description": "Buy 2 books get cheapest free saves 600; 25% off premium books saves 500 + 500.",
+  "rules": [
+   {
+    "id": "B2G1",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "book"
+      ]
+     },
+     "qty": 2
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "book"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   },
+   {
+    "id": "PREM25",
+    "type": "percent_off",
+    "percent_bp": 2500,
+    "target": {
+     "skus": [
+      "premium"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "p",
+    "sku": "premium",
+    "category": "book",
+    "qty": 2,
+    "price_minor": 2000
+   },
+   {
+    "line_id": "c",
+    "sku": "cheap",
+    "category": "book",
+    "qty": 1,
+    "price_minor": 600
+   }
+  ],
+  "expected_total_minor": 3600,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "PREM25"
+  ]
+ },
+ {
+  "name": "exclusivity_group",
+  "description": "P 10% and Q 15% in one group: only Q applies, P traced exclusive_with:Q.",
+  "rules": [
+   {
+    "id": "P",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "group": "g"
+   },
+   {
+    "id": "Q",
+    "type": "percent_off",
+    "percent_bp": 1500,
+    "group": "g"
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 8500,
+  "greedy_wrong": false,
+  "expected_applied": [
+   "Q"
+  ]
+ },
+ {
+  "name": "tie_break_priority",
+  "description": "Two 10% rules tie on total; higher priority (B, 10) wins over A (5).",
+  "rules": [
+   {
+    "id": "A",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "priority": 5
+   },
+   {
+    "id": "B",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "priority": 10
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 9000,
+  "greedy_wrong": false,
+  "expected_applied": [
+   "B"
+  ]
+ },
+ {
+  "name": "tie_break_rule_id",
+  "description": "Equal savings and priority: lower rule id R1 wins.",
+  "rules": [
+   {
+    "id": "R2",
+    "type": "percent_off",
+    "percent_bp": 1000
+   },
+   {
+    "id": "R1",
+    "type": "percent_off",
+    "percent_bp": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 9000,
+  "greedy_wrong": false,
+  "expected_applied": [
+   "R1"
+  ]
+ },
+ {
+  "name": "tie_break_bundle_vs_percent",
+  "description": "Bundle of 2 for 1600 saves exactly what 20% off each saves; same priority, so the lower rule id wins (BUNDLE < PCT).",
+  "rules": [
+   {
+    "id": "BUNDLE",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "A"
+       ]
+      },
+      "qty": 2
+     }
+    ],
+    "price_minor": 1600
+   },
+   {
+    "id": "PCT",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "target": {
+     "skus": [
+      "A"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 2,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 1600,
+  "greedy_wrong": false,
+  "expected_applied": [
+   "BUNDLE"
+  ]
+ },
+ {
+  "name": "exact_spread",
+  "description": "1000 order discount over three 1000 lines: 333, 333, 334 (ties to the last line).",
+  "rules": [
+   {
+    "id": "TEN",
+    "type": "order_threshold",
+    "min_subtotal_minor": 0,
+    "amount_minor": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "L1",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L2",
+    "sku": "B",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L3",
+    "sku": "C",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 2000,
+  "greedy_wrong": false,
+  "expected_line_discounts": {
+   "L1": 333,
+   "L2": 333,
+   "L3": 334
+  }
+ },
+ {
+  "name": "spread_uneven_weights",
+  "description": "1000 over 1000/2000/3001: floors 166/333/500, the leftover cent goes to the largest remainder (L1).",
+  "rules": [
+   {
+    "id": "TEN",
+    "type": "order_threshold",
+    "min_subtotal_minor": 0,
+    "amount_minor": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "L1",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L2",
+    "sku": "B",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 2000
+   },
+   {
+    "line_id": "L3",
+    "sku": "C",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 3001
+   }
+  ],
+  "expected_total_minor": 5001,
+  "greedy_wrong": false,
+  "expected_line_discounts": {
+   "L1": 167,
+   "L2": 333,
+   "L3": 500
+  }
+ },
+ {
+  "name": "bundle_saving_spread",
+  "description": "Bundle A(700)+B(300) for 900: the 100 saving is spread 70/30 by price.",
+  "rules": [
+   {
+    "id": "AB",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "A"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "B"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 900
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 700
+   },
+   {
+    "line_id": "b",
+    "sku": "B",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 300
+   }
+  ],
+  "expected_total_minor": 900,
+  "greedy_wrong": false,
+  "expected_line_discounts": {
+   "a": 70,
+   "b": 30
+  }
+ },
+ {
+  "name": "simple_percent",
+  "description": "20% off a 5000 item.",
+  "rules": [
+   {
+    "id": "P20",
+    "type": "percent_off",
+    "percent_bp": 2000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 5000
+   }
+  ],
+  "expected_total_minor": 4000,
+  "greedy_wrong": false
+ },
+ {
+  "name": "percent_all_lines",
+  "description": "10% off everything over 2x3000 + 5000.",
+  "rules": [
+   {
+    "id": "P10",
+    "type": "percent_off",
+    "percent_bp": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 2,
+    "price_minor": 3000
+   },
+   {
+    "line_id": "b",
+    "sku": "B",
+    "category": "y",
+    "qty": 1,
+    "price_minor": 5000
+   }
+  ],
+  "expected_total_minor": 9900,
+  "greedy_wrong": false
+ },
+ {
+  "name": "no_matching_rule",
+  "description": "Rule targets another category: no discount.",
+  "rules": [
+   {
+    "id": "P10",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "target": {
+     "categories": [
+      "shoe"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 10000,
+  "greedy_wrong": false,
+  "expected_applied": []
+ },
+ {
+  "name": "fixed_off_capped",
+  "description": "500 off per unit on a 300 item never goes below zero.",
+  "rules": [
+   {
+    "id": "F500",
+    "type": "fixed_off",
+    "amount_minor": 500
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 2,
+    "price_minor": 300
+   }
+  ],
+  "expected_total_minor": 0,
+  "greedy_wrong": false
+ },
+ {
+  "name": "percent_rounds_down",
+  "description": "33.33% of 999 = 332.97 -> 332 per unit (customer never gets a fractional cent).",
+  "rules": [
+   {
+    "id": "THIRD",
+    "type": "percent_off",
+    "percent_bp": 3333
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 3,
+    "price_minor": 999
+   }
+  ],
+  "expected_total_minor": 2001,
+  "greedy_wrong": false
+ },
+ {
+  "name": "bxgy_cheapest_free",
+  "description": "Buy 2 tees get 1 free, prices 1500/1200/1000: the 1000 one is free.",
+  "rules": [
+   {
+    "id": "B2G1",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "tee"
+      ]
+     },
+     "qty": 2
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "tee"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "T1",
+    "category": "tee",
+    "qty": 1,
+    "price_minor": 1500
+   },
+   {
+    "line_id": "b",
+    "sku": "T2",
+    "category": "tee",
+    "qty": 1,
+    "price_minor": 1200
+   },
+   {
+    "line_id": "c",
+    "sku": "T3",
+    "category": "tee",
+    "qty": 1,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 2700,
+  "greedy_wrong": false
+ },
+ {
+  "name": "bxgy_half_price",
+  "description": "Buy 1 mug get 1 at 50% off.",
+  "rules": [
+   {
+    "id": "MUG",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "mug"
+      ]
+     },
+     "qty": 1
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "mug"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 5000
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "m",
+    "sku": "MUG",
+    "category": "mug",
+    "qty": 2,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 1500,
+  "greedy_wrong": false
+ },
+ {
+  "name": "bxgy_repeats",
+  "description": "Buy 1 get 1 free applies twice to 5 units; the 5th pays full price.",
+  "rules": [
+   {
+    "id": "BOGO",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "x"
+      ]
+     },
+     "qty": 1
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "x"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 5,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 3000,
+  "greedy_wrong": false
+ },
+ {
+  "name": "bundle_basic",
+  "description": "Burger+fries+drink for 1000, two full sets.",
+  "rules": [
+   {
+    "id": "MEAL",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "burger"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "fries"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "drink"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "b",
+    "sku": "burger",
+    "category": "m",
+    "qty": 2,
+    "price_minor": 800
+   },
+   {
+    "line_id": "f",
+    "sku": "fries",
+    "category": "s",
+    "qty": 2,
+    "price_minor": 300
+   },
+   {
+    "line_id": "d",
+    "sku": "drink",
+    "category": "d",
+    "qty": 2,
+    "price_minor": 250
+   }
+  ],
+  "expected_total_minor": 2000,
+  "greedy_wrong": false
+ },
+ {
+  "name": "bundle_not_cheaper",
+  "description": "Bundle price above the normal price is never used.",
+  "rules": [
+   {
+    "id": "BAD",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "burger"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "fries"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 2000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "b",
+    "sku": "burger",
+    "category": "m",
+    "qty": 1,
+    "price_minor": 800
+   },
+   {
+    "line_id": "f",
+    "sku": "fries",
+    "category": "s",
+    "qty": 1,
+    "price_minor": 300
+   }
+  ],
+  "expected_total_minor": 1100,
+  "greedy_wrong": false,
+  "expected_applied": []
+ },
+ {
+  "name": "stackable_on_exclusive",
+  "description": "50% off shirt (exclusive), then stackable 10% off everything on each unit's net.",
+  "rules": [
+   {
+    "id": "SHIRT50",
+    "type": "percent_off",
+    "percent_bp": 5000,
+    "target": {
+     "categories": [
+      "shirt"
+     ]
+    }
+   },
+   {
+    "id": "ALL10",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "stackable": true
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "s",
+    "sku": "S",
+    "category": "shirt",
+    "qty": 1,
+    "price_minor": 2000
+   },
+   {
+    "line_id": "c",
+    "sku": "C",
+    "category": "cap",
+    "qty": 1,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 1800,
+  "greedy_wrong": false
+ },
+ {
+  "name": "stackables_compound",
+  "description": "Stackable 10% (priority 10) then stackable 100 off (priority 5): 1000 -> 900 -> 800.",
+  "rules": [
+   {
+    "id": "S10",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "stackable": true,
+    "priority": 10
+   },
+   {
+    "id": "S100",
+    "type": "fixed_off",
+    "amount_minor": 100,
+    "stackable": true,
+    "priority": 5
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 800,
+  "greedy_wrong": false
+ },
+ {
+  "name": "threshold_met_percent",
+  "description": "10% off orders of 5000+; subtotal 6000.",
+  "rules": [
+   {
+    "id": "O10",
+    "type": "order_threshold",
+    "min_subtotal_minor": 5000,
+    "percent_bp": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 2,
+    "price_minor": 3000
+   }
+  ],
+  "expected_total_minor": 5400,
+  "greedy_wrong": false
+ },
+ {
+  "name": "threshold_not_met",
+  "description": "Subtotal 4000 under the 5000 threshold.",
+  "rules": [
+   {
+    "id": "O10",
+    "type": "order_threshold",
+    "min_subtotal_minor": 5000,
+    "percent_bp": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 2,
+    "price_minor": 2000
+   }
+  ],
+  "expected_total_minor": 4000,
+  "greedy_wrong": false,
+  "expected_applied": []
+ },
+ {
+  "name": "threshold_on_net_after_items",
+  "description": "Threshold tested after item discounts: 6000 - 600 = 5400 >= 5000, then 500 off.",
+  "rules": [
+   {
+    "id": "J20",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "target": {
+     "skus": [
+      "jacket"
+     ]
+    }
+   },
+   {
+    "id": "O5",
+    "type": "order_threshold",
+    "min_subtotal_minor": 5000,
+    "amount_minor": 500
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "j",
+    "sku": "jacket",
+    "category": "o",
+    "qty": 1,
+    "price_minor": 3000
+   },
+   {
+    "line_id": "s",
+    "sku": "shirt",
+    "category": "t",
+    "qty": 1,
+    "price_minor": 3000
+   }
+  ],
+  "expected_total_minor": 4900,
+  "greedy_wrong": false
+ },
+ {
+  "name": "order_rules_exclusive",
+  "description": "Two non-stackable order rules: only the bigger (10% = 800) applies.",
+  "rules": [
+   {
+    "id": "FIVE",
+    "type": "order_threshold",
+    "min_subtotal_minor": 3000,
+    "amount_minor": 500
+   },
+   {
+    "id": "TENPCT",
+    "type": "order_threshold",
+    "min_subtotal_minor": 3000,
+    "percent_bp": 1000
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 8000
+   }
+  ],
+  "expected_total_minor": 7200,
+  "greedy_wrong": false,
+  "expected_applied": [
+   "TENPCT"
+  ]
+ },
+ {
+  "name": "order_rules_stack",
+  "description": "Stackable 10% (priority 10) then stackable 500 off: 10000 -> 9000 -> 8500.",
+  "rules": [
+   {
+    "id": "PCT",
+    "type": "order_threshold",
+    "min_subtotal_minor": 0,
+    "percent_bp": 1000,
+    "stackable": true,
+    "priority": 10
+   },
+   {
+    "id": "AMT",
+    "type": "order_threshold",
+    "min_subtotal_minor": 0,
+    "amount_minor": 500,
+    "stackable": true,
+    "priority": 5
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 8500,
+  "greedy_wrong": false
+ },
+ {
+  "name": "group_across_levels",
+  "description": "Item 20% on shoes and order 1500 off 5000+ share a group: the order rule wins (4500 < 4800).",
+  "rules": [
+   {
+    "id": "SHOE20",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "target": {
+     "categories": [
+      "shoe"
+     ]
+    },
+    "group": "promo"
+   },
+   {
+    "id": "O15",
+    "type": "order_threshold",
+    "min_subtotal_minor": 5000,
+    "amount_minor": 1500,
+    "group": "promo"
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "s",
+    "sku": "S",
+    "category": "shoe",
+    "qty": 1,
+    "price_minor": 6000
+   }
+  ],
+  "expected_total_minor": 4500,
+  "greedy_wrong": true,
+  "expected_applied": [
+   "O15"
+  ]
+ },
+ {
+  "name": "channel_mismatch",
+  "description": "App-only rule on the till: not applied.",
+  "rules": [
+   {
+    "id": "APP10",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "conditions": {
+     "channels": [
+      "app"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 10000,
+  "greedy_wrong": false,
+  "context": {
+   "channel": "till"
+  },
+  "expected_applied": []
+ },
+ {
+  "name": "branch_match",
+  "description": "Branch-4-only rule at branch 4.",
+  "rules": [
+   {
+    "id": "B4",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "conditions": {
+     "branches": [
+      "b4"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 9000,
+  "greedy_wrong": false,
+  "context": {
+   "branch": "b4"
+  }
+ },
+ {
+  "name": "nth_visit_match",
+  "description": "20% off on the 5th visit of the month.",
+  "rules": [
+   {
+    "id": "V5",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "conditions": {
+     "nth_visit": 5
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 8000,
+  "greedy_wrong": false,
+  "context": {
+   "visit_number": 5
+  }
+ },
+ {
+  "name": "nth_visit_mismatch",
+  "description": "4th visit does not qualify for the 5th-visit offer.",
+  "rules": [
+   {
+    "id": "V5",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "conditions": {
+     "nth_visit": 5
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 10000,
+  "greedy_wrong": false,
+  "context": {
+   "visit_number": 4
+  },
+  "expected_applied": []
+ },
+ {
+  "name": "once_per_30_days_claimed",
+  "description": "Offer already claimed in the last 30 days.",
+  "rules": [
+   {
+    "id": "ONCE",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "limits": {
+     "once_per_days": 30
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 10000,
+  "greedy_wrong": false,
+  "context": {
+   "customer_id": "c1",
+   "claimed_rule_ids": [
+    "ONCE"
+   ]
+  },
+  "expected_applied": []
+ },
+ {
+  "name": "once_per_30_days_available",
+  "description": "Offer not yet claimed.",
+  "rules": [
+   {
+    "id": "ONCE",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "limits": {
+     "once_per_days": 30
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 8000,
+  "greedy_wrong": false,
+  "context": {
+   "customer_id": "c1"
+  }
+ },
+ {
+  "name": "expired_window",
+  "description": "Rule ended before the quote time.",
+  "rules": [
+   {
+    "id": "OLD",
+    "type": "percent_off",
+    "percent_bp": 2000,
+    "conditions": {
+     "valid_to": "2026-01-01T00:00:00+00:00"
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "a",
+    "sku": "A",
+    "category": "x",
+    "qty": 1,
+    "price_minor": 10000
+   }
+  ],
+  "expected_total_minor": 10000,
+  "greedy_wrong": false,
+  "expected_applied": []
+ },
+ {
+  "name": "mixed_meal_cart",
+  "description": "Two meal bundles (save 200 each) beat fries 100 off; buy-1-get-1 drinks frees a 250 drink.",
+  "rules": [
+   {
+    "id": "MEAL",
+    "type": "bundle_price",
+    "items": [
+     {
+      "target": {
+       "skus": [
+        "burger"
+       ]
+      },
+      "qty": 1
+     },
+     {
+      "target": {
+       "skus": [
+        "fries"
+       ]
+      },
+      "qty": 1
+     }
+    ],
+    "price_minor": 900
+   },
+   {
+    "id": "FRY1",
+    "type": "fixed_off",
+    "amount_minor": 100,
+    "target": {
+     "skus": [
+      "fries"
+     ]
+    }
+   },
+   {
+    "id": "DRINK",
+    "type": "buy_x_get_y",
+    "buy": {
+     "target": {
+      "categories": [
+       "drink"
+      ]
+     },
+     "qty": 1
+    },
+    "get": {
+     "target": {
+      "categories": [
+       "drink"
+      ]
+     },
+     "qty": 1,
+     "percent_bp": 10000
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "b",
+    "sku": "burger",
+    "category": "m",
+    "qty": 2,
+    "price_minor": 800
+   },
+   {
+    "line_id": "f",
+    "sku": "fries",
+    "category": "s",
+    "qty": 2,
+    "price_minor": 300
+   },
+   {
+    "line_id": "dl",
+    "sku": "drink_l",
+    "category": "drink",
+    "qty": 2,
+    "price_minor": 250
+   },
+   {
+    "line_id": "ds",
+    "sku": "drink_s",
+    "category": "drink",
+    "qty": 1,
+    "price_minor": 200
+   }
+  ],
+  "expected_total_minor": 2250,
+  "greedy_wrong": false
+ },
+ {
+  "name": "thirty_lines",
+  "description": "30 one-unit lines: 10% off category a, 15% off category b.",
+  "rules": [
+   {
+    "id": "A10",
+    "type": "percent_off",
+    "percent_bp": 1000,
+    "target": {
+     "categories": [
+      "a"
+     ]
+    }
+   },
+   {
+    "id": "B15",
+    "type": "percent_off",
+    "percent_bp": 1500,
+    "target": {
+     "categories": [
+      "b"
+     ]
+    }
+   }
+  ],
+  "cart": [
+   {
+    "line_id": "L1",
+    "sku": "SKU1",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L2",
+    "sku": "SKU2",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L3",
+    "sku": "SKU3",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L4",
+    "sku": "SKU4",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L5",
+    "sku": "SKU5",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L6",
+    "sku": "SKU6",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L7",
+    "sku": "SKU7",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L8",
+    "sku": "SKU8",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L9",
+    "sku": "SKU9",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L10",
+    "sku": "SKU10",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L11",
+    "sku": "SKU11",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L12",
+    "sku": "SKU12",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L13",
+    "sku": "SKU13",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L14",
+    "sku": "SKU14",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L15",
+    "sku": "SKU15",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L16",
+    "sku": "SKU16",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L17",
+    "sku": "SKU17",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L18",
+    "sku": "SKU18",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L19",
+    "sku": "SKU19",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L20",
+    "sku": "SKU20",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L21",
+    "sku": "SKU21",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L22",
+    "sku": "SKU22",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L23",
+    "sku": "SKU23",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L24",
+    "sku": "SKU24",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L25",
+    "sku": "SKU25",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L26",
+    "sku": "SKU26",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L27",
+    "sku": "SKU27",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L28",
+    "sku": "SKU28",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L29",
+    "sku": "SKU29",
+    "category": "a",
+    "qty": 1,
+    "price_minor": 1000
+   },
+   {
+    "line_id": "L30",
+    "sku": "SKU30",
+    "category": "b",
+    "qty": 1,
+    "price_minor": 1000
+   }
+  ],
+  "expected_total_minor": 26250,
+  "greedy_wrong": false
+ }
+]

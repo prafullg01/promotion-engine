@@ -1,112 +1,108 @@
--- Schema for promotion engine
+-- Promotion engine schema. Idempotent: every replica runs it at start-up under an
+-- advisory lock, so two replicas starting together cannot race.
+
+-- Rule sets are immutable once written. A version is a row; publishing flips a
+-- single-row pointer in the same transaction, which is what makes it atomic.
+CREATE SEQUENCE IF NOT EXISTS rule_set_version_seq;
 
 CREATE TABLE IF NOT EXISTS rule_sets (
-    version INTEGER PRIMARY KEY,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('draft', 'published')),
-    rules JSONB NOT NULL,
-    content_hash VARCHAR(64) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    published_at TIMESTAMP
+    version       INTEGER PRIMARY KEY,
+    status        TEXT NOT NULL CHECK (status IN ('draft', 'published')),
+    rules         JSONB NOT NULL,
+    content_hash  TEXT NOT NULL,
+    note          TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    published_at  TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS idx_rule_sets_status ON rule_sets(status);
-
--- Trigger to prevent modification of published rule sets
-CREATE OR REPLACE FUNCTION prevent_published_modification()
-RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION rule_sets_immutable() RETURNS trigger AS $$
 BEGIN
-    IF OLD.status = 'published' AND NEW.status != OLD.status THEN
-        RAISE EXCEPTION 'Cannot modify published rule set';
+    IF NEW.rules IS DISTINCT FROM OLD.rules OR NEW.version <> OLD.version THEN
+        RAISE EXCEPTION 'rule set % is immutable', OLD.version;
+    END IF;
+    IF OLD.status = 'published' AND NEW.status <> 'published' THEN
+        RAISE EXCEPTION 'rule set % cannot be unpublished', OLD.version;
     END IF;
     RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+END $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_prevent_published_mod ON rule_sets;
-CREATE TRIGGER trg_prevent_published_mod
-BEFORE UPDATE ON rule_sets
-FOR EACH ROW EXECUTE FUNCTION prevent_published_modification();
+DROP TRIGGER IF EXISTS trg_rule_sets_immutable ON rule_sets;
+CREATE TRIGGER trg_rule_sets_immutable BEFORE UPDATE ON rule_sets
+    FOR EACH ROW EXECUTE FUNCTION rule_sets_immutable();
 
--- Active ruleset pointer (single row table)
-CREATE TABLE IF NOT EXISTS active_ruleset (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    version INTEGER NOT NULL REFERENCES rule_sets(version)
+CREATE TABLE IF NOT EXISTS active_rule_set (
+    id           INTEGER PRIMARY KEY CHECK (id = 1),
+    version      INTEGER NOT NULL REFERENCES rule_sets (version),
+    switched_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Quotes
+-- A quote stores everything the pure pricer needs (cart + full context, including
+-- as_of and the claims it saw), so replay re-runs the same function on the same input.
 CREATE TABLE IF NOT EXISTS quotes (
-    id SERIAL PRIMARY KEY,
-    ruleset_version INTEGER NOT NULL,
-    engine_version VARCHAR(20) NOT NULL,
-    input JSONB NOT NULL,
-    result JSONB NOT NULL,
-    result_hash VARCHAR(32) NOT NULL,
-    total_minor INTEGER NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    id               BIGSERIAL PRIMARY KEY,
+    ruleset_version  INTEGER NOT NULL REFERENCES rule_sets (version),
+    engine_version   TEXT NOT NULL,
+    customer_id      TEXT,
+    request          JSONB NOT NULL,
+    result           JSONB NOT NULL,
+    total_minor      BIGINT NOT NULL,
+    discount_minor   BIGINT NOT NULL,
+    result_hash      TEXT NOT NULL,
+    supersedes       BIGINT REFERENCES quotes (id),
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_quotes_created ON quotes (created_at);
 
-CREATE INDEX IF NOT EXISTS idx_quotes_created ON quotes(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_quotes_ruleset ON quotes(ruleset_version);
-
--- Orders
+-- origin_quote_id is the quote the client asked to redeem; quote_id is the one the
+-- order was finally priced with (different if a claim race forced a re-price).
+-- UNIQUE(origin_quote_id) makes POST /orders idempotent per quote.
 CREATE TABLE IF NOT EXISTS orders (
-    id SERIAL PRIMARY KEY,
-    quote_id INTEGER UNIQUE REFERENCES quotes(id),
-    customer_id VARCHAR(100),
-    status VARCHAR(20) NOT NULL CHECK (status IN ('pending', 'confirmed', 'cancelled')),
-    total_minor INTEGER NOT NULL,
-    confirmed_at TIMESTAMP,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    id               BIGSERIAL PRIMARY KEY,
+    origin_quote_id  BIGINT NOT NULL UNIQUE REFERENCES quotes (id),
+    quote_id         BIGINT NOT NULL REFERENCES quotes (id),
+    customer_id      TEXT,
+    status           TEXT NOT NULL CHECK (status IN ('PENDING', 'CONFIRMED', 'CANCELLED', 'EXPIRED')),
+    total_minor      BIGINT NOT NULL,
+    hold_expires_at  TIMESTAMPTZ NOT NULL,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    confirmed_at     TIMESTAMPTZ
 );
+CREATE INDEX IF NOT EXISTS idx_orders_customer_month ON orders (customer_id, confirmed_at) WHERE status = 'CONFIRMED';
+CREATE INDEX IF NOT EXISTS idx_orders_pending ON orders (hold_expires_at) WHERE status = 'PENDING';
 
-CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id);
-CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
-
--- Offer claims (for once-per-30-days limits)
+-- One row per (customer, limited rule). The row is the lock: claiming is a single
+-- conditional upsert, so two replicas claiming in the same millisecond serialise on
+-- the primary key and exactly one wins.
+--   HELD       order placed, not yet paid; expires_at = hold expiry
+--   CONFIRMED  order paid; expires_at = confirmed_at + once_per_days
+--   RELEASED   order cancelled or expired
+-- A row is free when RELEASED or expires_at <= now(): an abandoned order's hold
+-- frees itself, no sweeper required.
 CREATE TABLE IF NOT EXISTS offer_claims (
-    customer_id VARCHAR(100) NOT NULL,
-    claim_key VARCHAR(200) NOT NULL,
-    order_id INTEGER REFERENCES orders(id),
-    state VARCHAR(20) NOT NULL CHECK (state IN ('PENDING', 'CONFIRMED', 'RELEASED')),
-    claimed_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    blocked_until TIMESTAMP NOT NULL,
-    PRIMARY KEY (customer_id, claim_key)
+    customer_id  TEXT NOT NULL,
+    rule_id      TEXT NOT NULL,
+    order_id     BIGINT NOT NULL REFERENCES orders (id),
+    state        TEXT NOT NULL CHECK (state IN ('HELD', 'CONFIRMED', 'RELEASED')),
+    claimed_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at   TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (customer_id, rule_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_offer_claims_blocked ON offer_claims(blocked_until);
-
--- Offer claim events (audit log)
-CREATE TABLE IF NOT EXISTS offer_claim_events (
-    id SERIAL PRIMARY KEY,
-    customer_id VARCHAR(100) NOT NULL,
-    claim_key VARCHAR(200) NOT NULL,
-    order_id INTEGER,
-    event_type VARCHAR(20) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+CREATE TABLE IF NOT EXISTS claim_events (
+    id           BIGSERIAL PRIMARY KEY,
+    customer_id  TEXT NOT NULL,
+    rule_id      TEXT NOT NULL,
+    order_id     BIGINT NOT NULL,
+    event        TEXT NOT NULL,
+    at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_claim_events_customer ON offer_claim_events(customer_id, claim_key);
-
--- Return units
-CREATE TABLE IF NOT EXISTS return_units (
-    order_id INTEGER NOT NULL REFERENCES orders(id),
-    line_id VARCHAR(100) NOT NULL,
-    unit_index INTEGER NOT NULL,
-    refund_minor INTEGER NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+-- One row per returned unit: the primary key makes a double refund impossible.
+CREATE TABLE IF NOT EXISTS returned_units (
+    order_id      BIGINT NOT NULL REFERENCES orders (id),
+    line_id       TEXT NOT NULL,
+    unit_index    INTEGER NOT NULL,
+    refund_minor  BIGINT NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (order_id, line_id, unit_index)
 );
-
--- Seed default ruleset v1
-INSERT INTO rule_sets (version, status, rules, content_hash, published_at)
-VALUES (
-    1,
-    'published',
-    '[]'::jsonb,
-    'default',
-    NOW()
-) ON CONFLICT (version) DO NOTHING;
-
-INSERT INTO active_ruleset (id, version)
-VALUES (1, 1)
-ON CONFLICT (id) DO NOTHING;

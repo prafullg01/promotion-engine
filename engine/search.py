@@ -16,6 +16,8 @@ more). The search is exact within a node budget:
   beaten, so a branch whose bound is below the incumbent is cut.
 * Transposition table. Two paths that reach the same remaining-units vector with the
   same rules in use have identical futures; the one with less saving so far is cut.
+  (Not under a cap: there, less saving means more headroom, so only exact repeats
+  are cut. A fuzz test against the brute-force oracle caught that case.)
 * Cap. Order-level thresholds ("$5 off over $50") make the objective non-monotone:
   more item discount can drop the subtotal under the threshold. The caller asks for
   "best saving that is <= cap" for each threshold; see pricer.py.
@@ -99,10 +101,19 @@ class PackingSearch:
             if bound < best["saving"] - EPS:
                 return
             state = (k, min_pat, tuple(rem), tuple(sorted(r for r, c in used.items() if c)))
-            seen = tt.get(state)
-            if seen is not None and seen >= saving:
-                return
-            tt[state] = saving
+            if cap is None:
+                # Same future, less saving so far: dominated.
+                seen = tt.get(state)
+                if seen is not None and seen >= saving:
+                    return
+                tt[state] = saving
+            else:
+                # Under a cap, less saving so far leaves more headroom, so it is NOT
+                # dominated (found by test_differential). Only exact repeats are cut.
+                state = state + (saving,)
+                if state in tt:
+                    return
+                tt[state] = saving
 
             i = order[k]
             for idx in by_line[i]:
