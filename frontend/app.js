@@ -8,10 +8,29 @@ let currentOrderId = null;
 document.addEventListener('DOMContentLoaded', () => {
     checkAPIStatus();
     loadActiveRules();
+    initScrollAnimations();
     
     // Check API status every 30 seconds
     setInterval(checkAPIStatus, 30000);
 });
+
+// Scroll Animations
+function initScrollAnimations() {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: '0px 0px -100px 0px'
+    });
+
+    document.querySelectorAll('[data-scroll]').forEach(el => {
+        observer.observe(el);
+    });
+}
 
 // Check if API is running
 async function checkAPIStatus() {
@@ -19,14 +38,14 @@ async function checkAPIStatus() {
     try {
         const response = await fetch(`${API_URL}/health`);
         if (response.ok) {
-            statusEl.className = 'status online';
-            statusEl.innerHTML = '<span class="status-dot"></span><span>API Online</span>';
+            statusEl.className = 'header-status online';
+            statusEl.innerHTML = '<div class="status-indicator"></div><span>API Online</span>';
         } else {
             throw new Error('API not healthy');
         }
     } catch (error) {
-        statusEl.className = 'status offline';
-        statusEl.innerHTML = '<span class="status-dot"></span><span>API Offline</span>';
+        statusEl.className = 'header-status offline';
+        statusEl.innerHTML = '<div class="status-indicator"></div><span>API Offline</span>';
     }
 }
 
@@ -35,12 +54,36 @@ function addCartItem() {
     const cartItems = document.getElementById('cartItems');
     const newItem = document.createElement('div');
     newItem.className = 'cart-item';
+    newItem.style.animation = 'slideIn 0.4s ease';
     newItem.innerHTML = `
-        <input type="text" class="item-sku" placeholder="SKU">
-        <input type="text" class="item-category" placeholder="Category">
-        <input type="number" class="item-quantity" placeholder="Qty" value="1" min="1">
-        <input type="number" class="item-price" placeholder="Price ($)" value="10.00" step="0.01" min="0">
-        <button class="btn-remove" onclick="removeItem(this)">×</button>
+        <div class="item-row">
+            <div class="input-group">
+                <label>Product SKU</label>
+                <input type="text" class="item-sku" placeholder="Product code">
+            </div>
+            <div class="input-group">
+                <label>Category</label>
+                <input type="text" class="item-category" placeholder="general">
+            </div>
+        </div>
+        <div class="item-row">
+            <div class="input-group small">
+                <label>Qty</label>
+                <input type="number" class="item-quantity" value="1" min="1">
+            </div>
+            <div class="input-group">
+                <label>Price</label>
+                <div class="price-input">
+                    <span>$</span>
+                    <input type="number" class="item-price" value="10.00" step="0.01" min="0">
+                </div>
+            </div>
+            <button class="btn-remove" onclick="removeItem(this)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
     `;
     cartItems.appendChild(newItem);
 }
@@ -77,9 +120,10 @@ function getCartLines() {
 
 // Get customer context from UI
 function getCustomerContext() {
+    const selectedChannel = document.querySelector('input[name="channel"]:checked');
     return {
         customer_id: document.getElementById('customerId').value.trim() || null,
-        channel: document.getElementById('channel').value,
+        channel: selectedChannel ? selectedChannel.value : 'app',
         branch: null
     };
 }
@@ -137,17 +181,17 @@ function displayPricingResult(result) {
     const savings = gross > 0 ? ((discount / gross) * 100).toFixed(1) : 0;
     
     let html = `
-        <div class="pricing-breakdown">
+        <div class="price-breakdown">
             <div class="price-row">
-                <span>Subtotal:</span>
+                <span>Subtotal</span>
                 <span>$${gross.toFixed(2)}</span>
             </div>
             <div class="price-row discount">
-                <span>Discount:</span>
+                <span>Discount</span>
                 <span>-$${discount.toFixed(2)} (${savings}%)</span>
             </div>
             <div class="price-row total">
-                <span>Total:</span>
+                <span>Total</span>
                 <span>$${total.toFixed(2)}</span>
             </div>
         </div>
@@ -155,8 +199,8 @@ function displayPricingResult(result) {
     
     if (result.applied_rules && result.applied_rules.length > 0) {
         html += `
-            <div class="applied-rules">
-                <h3>🎉 Applied Promotions</h3>
+            <div class="applied-promotions">
+                <h4>🎉 Applied Promotions</h4>
         `;
         
         const ruleGroups = {};
@@ -174,7 +218,7 @@ function displayPricingResult(result) {
         
         Object.values(ruleGroups).forEach(group => {
             html += `
-                <div class="applied-rule">
+                <div class="applied-promotion">
                     <strong>${group.id}</strong>: Saved $${(group.saving / 100).toFixed(2)} on ${group.units} unit(s)
                 </div>
             `;
@@ -338,7 +382,7 @@ function displayRules(rules) {
     const rulesEl = document.getElementById('activeRules');
     
     if (rules.length === 0) {
-        rulesEl.innerHTML = '<div class="loading">No active promotions</div>';
+        rulesEl.innerHTML = '<div class="loading-state">No active promotions</div>';
         return;
     }
     
@@ -360,14 +404,14 @@ function displayRules(rules) {
         }
         
         return `
-            <div class="rule-item">
-                <div class="rule-header">
-                    <span class="rule-id">${rule.id}</span>
-                    <span class="rule-type">${rule.type}</span>
+            <div class="promotion-item">
+                <div class="promotion-header">
+                    <span class="promotion-id">${rule.id}</span>
+                    <span class="promotion-badge">${rule.type}</span>
                 </div>
-                <div class="rule-details">${details}</div>
-                <div class="rule-details" style="font-size: 0.85em; margin-top: 5px;">
-                    Priority: ${rule.priority} | ${rule.stackable ? 'Stackable' : 'Non-stackable'}
+                <div class="promotion-details">${details}</div>
+                <div class="promotion-details" style="font-size: 12px; margin-top: 4px; opacity: 0.7;">
+                    Priority: ${rule.priority} • ${rule.stackable ? 'Stackable' : 'Exclusive'}
                 </div>
             </div>
         `;
